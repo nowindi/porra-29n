@@ -1,0 +1,32 @@
+name: Publicar la porra
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    steps:
+      - name: Preparar la página
+        env:
+          SITE_DOWNLOAD_URL: ${{ secrets.SITE_DOWNLOAD_URL }}
+        run: |
+          mkdir site
+          curl --fail --silent --location --retry 3 --proto '=https' "$SITE_DOWNLOAD_URL" --output site/index.html
+          grep -q 'La porra del Congreso' site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
